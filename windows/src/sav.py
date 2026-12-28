@@ -14,11 +14,12 @@ FPS_MAP = {
 }
 
 GRAPHICS_MAP = {
-    "Smooth": b'\x01',
-    "Balanced": b'\x02',
-    "HD": b'\x03',
-    "HDR": b'\x04',
-    "Ultra HD": b'\x05',
+    "Super Smooth": b'\x01',
+    "Smooth": b'\x02',
+    "Balanced": b'\x03',
+    "HD": b'\x04',
+    "HDR": b'\x05',
+    "Ultra HD": b'\x06',
 }
 
 STYLE_MAP = {
