@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from src import sav, cvars, ipad, optimizer, pingmon
 from src.adb_ops import GameloopAdb, PUBG_PACKAGES
 from src import registry_ops
+from src import winfixes
 
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("green")
@@ -196,7 +197,9 @@ class App(ctk.CTk):
 
         warn = ctk.CTkLabel(
             f, text="Gameloop ni TO'LIQ YOPING, keyin qo'llang.\n"
-                    "Rezolyutsiya usuli o'yin fayllariga tegmaydi (ban xavfi minimal).",
+                    "Rezolyutsiya usuli o'yin fayllariga tegmaydi (ban xavfi minimal).\n"
+                    "Tasvir xira bo'lsa: yuqoriroq rezolyutsiya tanlang (1920x1440)\n"
+                    "va Optimizer bo'limidan 'Silliqlik tuzatish' ni bosing.",
             text_color="#FF9800", justify="left")
         warn.pack(pady=4)
 
@@ -337,6 +340,21 @@ class App(ctk.CTk):
                           lambda: optimizer.kill_gameloop(
                               lambda t: self.after(0, lambda: self.log(self.opt_log, t))))
                       ).grid(row=2, column=0, padx=6, pady=6)
+        ctk.CTkButton(grid, text="Silliqlik tuzatish (xira/lag)",
+                      command=lambda: self.run_bg(
+                          lambda: winfixes.apply_smoothness_fixes(
+                              lambda t: self.after(0, lambda: self.log(self.opt_log, t))))
+                      ).grid(row=2, column=1, padx=6, pady=6)
+        ctk.CTkButton(grid, text="Shader cache tozalash",
+                      command=lambda: self.run_bg(
+                          lambda: winfixes.clear_shader_caches(
+                              lambda t: self.after(0, lambda: self.log(self.opt_log, t))))
+                      ).grid(row=3, column=0, padx=6, pady=6)
+        ctk.CTkButton(grid, text="Tuzatishlarni qaytarish",
+                      command=lambda: self.run_bg(
+                          lambda: winfixes.restore_all(
+                              lambda t: self.after(0, lambda: self.log(self.opt_log, t))))
+                      ).grid(row=3, column=1, padx=6, pady=6)
 
         self.opt_log = ctk.CTkTextbox(f, height=200, state="disabled")
         self.opt_log.pack(fill="both", expand=True, padx=20, pady=8)
