@@ -1,4 +1,5 @@
 """Gameloop registry operatsiyalari (faqat Windows da ishlaydi)."""
+import os
 import sys
 
 if sys.platform == 'win32':
@@ -25,15 +26,59 @@ def set_dword(name, value):
         return False
 
 
+def _read_install_paths(subkey=None):
+    if sys.platform != 'win32':
+        return []
+    paths = []
+    subkeys = (subkey,) if subkey else ('UI', 'AppMarket', '')
+    key_paths = []
+    for prefix in (r'SOFTWARE\Tencent\MobileGamePC', r'SOFTWARE\WOW6432Node\Tencent\MobileGamePC'):
+        for sub in subkeys:
+            key_paths.append(prefix + (('\\' + sub) if sub else ''))
+
+    accesses = [winreg.KEY_READ]
+    for flag in (getattr(winreg, 'KEY_WOW64_32KEY', 0), getattr(winreg, 'KEY_WOW64_64KEY', 0)):
+        if flag:
+            accesses.append(winreg.KEY_READ | flag)
+
+    def add_path(value):
+        if not value:
+            return
+        value = os.path.expandvars(str(value).strip().strip('"'))
+        if ',' in value:
+            head, tail = value.rsplit(',', 1)
+            if tail.strip().lstrip('-').isdigit():
+                value = head
+        if value.lower().endswith('.exe'):
+            value = os.path.dirname(value)
+        value = os.path.normpath(value)
+        if value not in paths:
+            paths.append(value)
+
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for key_path in key_paths:
+            for access in accesses:
+                try:
+                    with winreg.OpenKey(hive, key_path, 0, access) as key:
+                        for value_name in ('InstallPath', 'InstallDir', 'Path'):
+                            try:
+                                value, _ = winreg.QueryValueEx(key, value_name)
+                                add_path(value)
+                            except OSError:
+                                pass
+                except OSError:
+                    continue
+    return paths
+
+
+def get_install_paths():
+    """Gameloop o'rnatish papkalari uchun barcha ma'lum registry manbalarini qaytaradi."""
+    return _read_install_paths()
+
+
 def get_install_path(subkey='UI'):
-    try:
-        with winreg.OpenKey(
-                winreg.HKEY_LOCAL_MACHINE,
-                rf'SOFTWARE\WOW6432Node\Tencent\MobileGamePC\{subkey}') as key:
-            value, _ = winreg.QueryValueEx(key, 'InstallPath')
-            return value
-    except OSError:
-        return None
+    paths = _read_install_paths(subkey)
+    return paths[0] if paths else None
 
 
 def enable_adb():
